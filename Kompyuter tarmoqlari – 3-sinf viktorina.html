@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<title>Kompyuter tarmoqlari – 3-sinf</title>
+<meta name="claude:search" content="3-sinf informatika darsi: lokal va global kompyuter tarmoqlari. PIN-kod va ism bilan kirish (Kahoot kabi), ko‘rsatmalar, mashqlar, foydali manbalar va vaqtli test. O‘zbek tilida.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#46178f;--card:#fff;--tx:#222;--mut:#666;--ac:#26890c;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--card:#1f1f2e;--tx:#f0f0f5;--mut:#aaa}}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Arial,sans-serif;background:var(--bg);color:var(--tx);min-height:100vh}
+.wrap{max-width:720px;margin:0 auto;padding:14px}
+.card{background:var(--card);border-radius:14px;padding:18px;margin:12px 0;box-shadow:0 4px 0 rgba(0,0,0,.2)}
+h1{color:#fff;text-align:center;margin:20px 0 6px;font-size:28px}h2{margin-top:0}
+.sub{color:#e5d9ff;text-align:center;margin-bottom:14px}
+input{width:100%;padding:14px;font-size:20px;text-align:center;border:2px solid #ccc;border-radius:8px;margin:6px 0;background:#fff;color:#222}
+button{cursor:pointer;font-size:18px;font-weight:700;border:0;border-radius:8px;padding:13px 18px;background:#333;color:#fff}
+.go{width:100%;margin-top:8px}.err{color:#e21b3c;font-weight:700;min-height:22px;text-align:center}
+.tabs{display:flex;gap:6px;overflow-x:auto;position:sticky;top:env(safe-area-inset-top,0px);z-index:5;padding:6px 0}
+.tabs button{background:#6b3fbf;white-space:nowrap;flex:1;font-size:15px}.tabs button.on{background:#fff;color:#46178f}
+.top{display:flex;justify-content:space-between;color:#fff;font-weight:700;align-items:center}
+.top button{font-size:13px;padding:6px 10px;background:#6b3fbf}
+.step{display:flex;gap:10px;margin:10px 0}.step b{background:var(--ac);color:#fff;border-radius:50%;min-width:30px;height:30px;display:flex;align-items:center;justify-content:center}
+.note{background:#fff3c4;color:#333;border-radius:8px;padding:10px;margin:10px 0}
+table{width:100%;border-collapse:collapse}td,th{border:1px solid #bbb;padding:8px;font-size:15px}th{background:#46178f;color:#fff}
+.task{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid #8884;align-items:flex-start}.task input{width:24px;height:24px;margin:0;flex:none}
+.pairs button{background:#1368ce;margin:4px;font-size:16px}.pairs .ok{background:#26890c}.pairs .bad{background:#e21b3c}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}.opts button{min-height:90px;font-size:18px;text-align:left;color:#fff}
+.o0{background:#e21b3c}.o1{background:#1368ce}.o2{background:#d89e00}.o3{background:#26890c}
+.opts button.dim{opacity:.35}
+.q{font-size:22px;font-weight:700;text-align:center;margin:8px 0 14px}.bar{height:10px;background:#8884;border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ac);width:100%}
+.lb div{display:flex;justify-content:space-between;padding:9px;border-radius:8px;margin:5px 0;background:#8882}
+.lb .me{background:#ffd54a;color:#222;font-weight:700}
+a{color:#1368ce;font-weight:700}ul{padding-left:20px}
+.hide{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- KIRISH -->
+<div id="login">
+  <h1>🌐 Tarmoq Viktorinasi</h1>
+  <div class="sub">3-sinf · II chorak · 1-dars: Lokal va global tarmoqlar</div>
+  <div class="card">
+    <input id="pin" inputmode="numeric" maxlength="6" placeholder="O‘yin PIN-kodi">
+    <input id="nm" maxlength="20" placeholder="Ismingiz">
+    <div class="err" id="err"></div>
+    <button class="go" style="background:#333" onclick="join()">Kirish</button>
+    <p style="color:var(--mut);text-align:center;font-size:14px;margin-bottom:0">PIN-kodni o‘qituvchi aytadi.</p>
+  </div>
+  <div class="card" style="font-size:14px">
+    <b>O‘qituvchi uchun:</b> PIN-kodni o‘zgartirish va natijalarni ko‘rish uchun ism joyiga <b>ustoz</b> deb yozing va PIN o‘rniga <b>ustoz parol</b>ini kiriting (boshlang‘ich: <b>0000</b>).
+  </div>
+</div>
+
+<!-- ASOSIY -->
+<div id="app" class="hide">
+  <div class="top"><span id="who"></span><button onclick="logout()">Chiqish</button></div>
+  <div class="tabs" id="tabs"></div>
+  <div id="view"></div>
+</div>
+</div>
+
+<script>
+var PIN="123456",TPASS="0000",me="";
+function S(k,v){try{if(v===undefined){var x=localStorage.getItem(k);return x?JSON.parse(x):null}localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}}
+var sp=S("pin");if(sp)PIN=sp;var stp=S("tpass");if(stp)TPASS=stp;
+function $(i){return document.getElementById(i)}
+
+function join(){
+  var p=$("pin").value.trim(),n=$("nm").value.trim();
+  if(!n){$("err").textContent="Ismingizni yozing";return}
+  if(n.toLowerCase()==="ustoz"){
+    if(p!==TPASS){$("err").textContent="Ustoz paroli noto‘g‘ri";return}
+    me="ustoz";start();return}
+  if(p!==PIN){$("err").textContent="PIN-kod noto‘g‘ri";return}
+  me=n;start();
+}
+function start(){
+  $("login").classList.add("hide");$("app").classList.remove("hide");
+  $("who").textContent="👤 "+me;
+  var t=[["info","📘 Ko‘rsatma"],["ex","✏️ Mashqlar"],["res","🔗 Manbalar"],["quiz","🎮 Test"]];
+  if(me==="ustoz")t.push(["tch","⚙️ Ustoz"]);
+  $("tabs").innerHTML=t.map(function(x){return '<button id="t_'+x[0]+'" onclick="show(\''+x[0]+'\')">'+x[1]+'</button>'}).join("");
+  show(me==="ustoz"?"tch":"info");
+}
+function logout(){location.reload()}
+function show(k){
+  document.querySelectorAll(".tabs button").forEach(function(b){b.classList.remove("on")});
+  var b=$("t_"+k);if(b)b.classList.add("on");
+  clearInterval(timer);
+  $("view").innerHTML=({info:info,ex:ex,res:res,quiz:quizIntro,tch:tch})[k]();
+  if(k==="ex")initPairs();
+}
+
+/* KO'RSATMA */
+function info(){return '<div class="card"><h2>🎯 Dars maqsadi</h2><ul><li>Kompyuter tarmog‘i nima ekanini tushuntirish</li><li>Lokal (LAN) va global tarmoqni ajratish</li><li>Internet global tarmoq ekanini bilish</li></ul></div>'+
+'<div class="card"><h2>📘 Qisqa tushuntirish</h2>'+
+'<div class="step"><b>1</b><div><b>Kompyuter tarmog‘i</b> – o‘zaro ulangan kompyuterlar guruhi. Ular ma’lumot almashadi, printerdan birgalikda foydalanadi.</div></div>'+
+'<div class="step"><b>2</b><div><b>Lokal tarmoq (LAN)</b> – kichik hudud: bitta xona, maktab yoki uy. Masalan, informatika xonasidagi kompyuterlar.</div></div>'+
+'<div class="step"><b>3</b><div><b>Global tarmoq (WAN)</b> – shahar, davlat va butun dunyoni qamrab oladi. Eng katta global tarmoq – <b>Internet</b>.</div></div>'+
+'<div class="note">💡 Eslab qol: <b>Lokal = yaqin</b>, <b>Global = butun dunyo</b>.</div></div>'+
+'<div class="card"><h2>📊 Taqqoslash</h2><table><tr><th></th><th>Lokal</th><th>Global</th></tr><tr><td>Hudud</td><td>Kichik</td><td>Juda katta</td></tr><tr><td>Misol</td><td>Maktab tarmog‘i</td><td>Internet</td></tr><tr><td>Tezlik</td><td>Yuqori</td><td>Sekinroq</td></tr><tr><td>Egasi</td><td>Bitta tashkilot</td><td>Hech kim yakka</td></tr></table></div>'+
+'<div class="card"><h2>🛠 Tarmoq qurilmalari</h2><ul><li><b>Router</b> – tarmoqni Internetga ulaydi</li><li><b>Wi-Fi</b> – simsiz ulanish</li><li><b>Kabel</b> – simli ulanish</li></ul></div>'}
+
+/* MASHQLAR */
+var PAIRS=[["Informatika xonasi","Lokal"],["Internet","Global"],["Uy Wi-Fi tarmog‘i","Lokal"],["YouTube","Global"],["Maktab kompyuterlari","Lokal"],["Elektron pochta","Global"]];
+function ex(){
+  var tasks=["Informatika xonasida nechta kompyuter borligini sanang va daftarga yozing.","Kompyuterlar bir-biriga nima bilan ulanganini (kabel yoki Wi-Fi) toping.","Uyingizda qanday qurilmalar Wi-Fi ga ulanganini yozing (kamida 3 ta).","Lokal va global tarmoqning 1 tadan misolini daftaringizga chizing.","Brauzerda biror saytni oching va u qaysi tarmoqqa tegishli ekanini ayting."];
+  return '<div class="card"><h2>🧩 1-mashq: Juftini top</h2><p>Avval so‘zni, keyin uning turini bosing: <b>Lokal</b> yoki <b>Global</b>.</p><div class="pairs" id="pw"></div><div id="pr" style="font-weight:700"></div></div>'+
+  '<div class="card"><h2>✅ 2-mashq: Amaliy vazifalar</h2>'+tasks.map(function(t){return '<label class="task"><input type="checkbox"><span>'+t+'</span></label>'}).join("")+'</div>'+
+  '<div class="card"><h2>✍️ 3-mashq: To‘ldiring</h2><p>1. Bir xonadagi kompyuterlar ______ tarmoqni tashkil qiladi.<br>2. Butun dunyoni qamragan tarmoq – ______.<br>3. Tarmoqni Internetga ______ ulaydi.</p><button onclick="this.nextElementSibling.classList.toggle(\'hide\')" style="background:#1368ce">Javobni ko‘rish</button><p class="hide"><b>1) lokal · 2) Internet · 3) router</b></p></div>'}
+var sel=null,okc=0;
+function initPairs(){okc=0;sel=null;var a=PAIRS.slice().sort(function(){return Math.random()-.5});
+  $("pw").innerHTML='<div id="pa"></div><hr><div><button data-t="Lokal">Lokal</button><button data-t="Global">Global</button></div>';
+  $("pa").innerHTML=a.map(function(p,i){return '<button data-i="'+PAIRS.indexOf(p)+'">'+p[0]+'</button>'}).join("");
+  document.querySelectorAll("#pa button").forEach(function(b){b.onclick=function(){if(b.classList.contains("ok"))return;document.querySelectorAll("#pa button").forEach(function(x){x.style.outline=""});sel=b;b.style.outline="3px solid #ffd54a"}});
+  document.querySelectorAll("#pw div:last-child button").forEach(function(b){b.onclick=function(){
+    if(!sel){$("pr").textContent="Avval so‘zni tanlang 👆";return}
+    var ans=PAIRS[sel.dataset.i][1];
+    if(ans===b.dataset.t){sel.classList.add("ok");sel.style.outline="";sel=null;okc++;$("pr").textContent=okc===PAIRS.length?"🎉 Barakalla! Hammasi to‘g‘ri!":"✔ To‘g‘ri!"}
+    else{sel.classList.add("bad");var s=sel;setTimeout(function(){s.classList.remove("bad")},700);$("pr").textContent="✖ Qayta urinib ko‘ring"}}});
+}
+
+/* MANBALAR */
+function L(t,q){return '<li><a target="_blank" rel="noopener" href="https://www.google.com/search?q='+encodeURIComponent(q)+'">'+t+'</a></li>'}
+function Y(t,q){return '<li><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query='+encodeURIComponent(q)+'">'+t+'</a></li>'}
+function res(){return '<div class="card"><h2>🎬 Videolar (YouTube)</h2><ul>'+Y("Kompyuter tarmoqlari nima? (bolalar uchun)","kompyuter tarmoqlari nima bolalar uchun o‘zbek tilida")+Y("Internet qanday ishlaydi?","internet qanday ishlaydi bolalar uchun")+Y("Lokal va global tarmoq","lokal va global tarmoq farqi")+'</ul></div>'+
+'<div class="card"><h2>📖 O‘qish uchun</h2><ul>'+L("Kompyuter tarmog‘i – Vikipediya","kompyuter tarmog‘i vikipediya uz")+L("Internet nima?","internet nima uz")+L("Lokal tarmoq (LAN) nima?","lokal tarmoq LAN nima uz")+'</ul></div>'+
+'<div class="card"><h2>🏠 Uyga vazifa</h2><p>Uyingizdagi Wi-Fi tarmog‘iga ulangan qurilmalarni (telefon, TV, noutbuk) daftarga yozing va bu qaysi tarmoq turi ekanini aniqlang.</p></div>'}
+
+/* TEST */
+var QS=[
+["Kompyuter tarmog‘i nima?",["Bitta kompyuter","O‘zaro ulangan kompyuterlar guruhi","Printer","Klaviatura"],1],
+["Informatika xonasidagi kompyuterlar qaysi tarmoq?",["Lokal","Global","Kosmik","Hech qaysi"],0],
+["Eng katta global tarmoq qaysi?",["Maktab tarmog‘i","Uy tarmog‘i","Internet","Bluetooth"],2],
+["Router nima uchun kerak?",["Rasm chizish","Tarmoqni Internetga ulash","Ovoz chiqarish","Matn yozish"],1],
+["Wi-Fi qanday ulanish?",["Simli","Simsiz","Elektr","Mexanik"],1],
+["LAN qisqartmasi qaysi tarmoqni bildiradi?",["Global","Lokal","Mobil","Kosmik"],1],
+["Quyidagilardan qaysi biri global tarmoqqa misol?",["Sinfdagi 2 ta kompyuter","Uydagi printer","Butun dunyo saytlari","USB fleshka"],2],
+["Tarmoqda kompyuterlar nima qila oladi?",["Ma’lumot almashadi","Faqat o‘chadi","Hech narsa","Faqat yoqiladi"],0]
+];
+var qi=0,score=0,timer,t0,locked=false,order=[];
+function quizIntro(){var r=S("res")||[];var mine=r.filter(function(x){return x.n===me}).pop();
+  return '<div class="card" style="text-align:center"><h2>🎮 Viktorina</h2><p>'+QS.length+' ta savol · har biriga 20 soniya · tez javob = ko‘p ball</p>'+(mine?'<p>Oxirgi natijangiz: <b>'+mine.s+'</b> ball</p>':'')+'<button class="go" style="background:#26890c" onclick="qStart()">Boshlash ▶</button></div>'}
+function qStart(){qi=0;score=0;order=QS.map(function(_,i){return i});qShow()}
+function qShow(){
+  if(qi>=QS.length)return qEnd();
+  locked=false;var q=QS[qi];t0=Date.now();
+  var sh=["▲","◆","●","■"];
+  $("view").innerHTML='<div class="card"><div class="top" style="color:var(--tx)"><span>Savol '+(qi+1)+'/'+QS.length+'</span><span>⭐ '+score+'</span></div><div class="bar"><i id="bar"></i></div><div class="q">'+q[0]+'</div><div class="opts">'+q[1].map(function(o,i){return '<button class="o'+i+'" onclick="ans('+i+')">'+sh[i]+' '+o+'</button>'}).join("")+'</div><div id="fb" class="q" style="min-height:30px"></div></div>';
+  timer=setInterval(function(){var e=(Date.now()-t0)/1000;$("bar").style.width=Math.max(0,100-e*5)+"%";if(e>=20){clearInterval(timer);ans(-1)}},100);
+}
+function ans(i){
+  if(locked)return;locked=true;clearInterval(timer);
+  var q=QS[qi],e=(Date.now()-t0)/1000,ok=i===q[2];
+  if(ok)score+=Math.max(500,Math.round(1000-e*25));
+  document.querySelectorAll(".opts button").forEach(function(b,k){if(k!==q[2])b.classList.add("dim")});
+  $("fb").textContent=ok?"✅ To‘g‘ri!":(i<0?"⏰ Vaqt tugadi":"❌ Noto‘g‘ri");
+  qi++;setTimeout(qShow,1500);
+}
+function qEnd(){
+  var r=S("res")||[];r.push({n:me,s:score,d:new Date().toLocaleDateString("uz-UZ")});S("res",r);
+  var top=r.slice().sort(function(a,b){return b.s-a.s}).slice(0,10);
+  $("view").innerHTML='<div class="card" style="text-align:center"><h2>🏁 Tugadi!</h2><div style="font-size:42px">⭐ '+score+'</div><p>'+(score>5000?"Ajoyib natija! 🏆":score>2500?"Yaxshi! 👍":"Yana bir bor urinib ko‘ring 💪")+'</p></div><div class="card lb"><h2>🏆 Reyting</h2>'+top.map(function(x,i){return '<div class="'+(x.n===me&&x.s===score?"me":"")+'"><span>'+(i+1)+'. '+x.n+'</span><b>'+x.s+'</b></div>'}).join("")+'</div><button class="go" onclick="show(\'quiz\')">Qayta o‘ynash</button>';
+}
+
+/* USTOZ */
+function tch(){var r=S("res")||[];
+  return '<div class="card"><h2>⚙️ Sozlamalar</h2><p>Joriy PIN: <b style="font-size:26px">'+PIN+'</b></p><input id="np" inputmode="numeric" maxlength="6" placeholder="Yangi PIN (4–6 raqam)"><button class="go" style="background:#1368ce" onclick="setPin()">PIN ni saqlash</button><input id="nt" maxlength="12" placeholder="Yangi ustoz paroli" style="margin-top:14px"><button class="go" style="background:#1368ce" onclick="setTp()">Parolni saqlash</button><div class="err" id="te" style="color:#26890c"></div></div>'+
+  '<div class="card lb"><h2>📋 Natijalar ('+r.length+')</h2>'+(r.length?r.slice().reverse().map(function(x){return '<div><span>'+x.n+' <small>'+x.d+'</small></span><b>'+x.s+'</b></div>'}).join(""):'<p>Hali natija yo‘q.</p>')+'<button class="go" style="background:#e21b3c" onclick="if(confirm(\'Hamma natijalar o‘chirilsinmi?\')){S(\'res\',[]);show(\'tch\')}">Natijalarni tozalash</button><p style="font-size:13px;color:var(--mut)">Natijalar shu qurilmada saqlanadi.</p></div>'}
+function setPin(){var v=$("np").value.trim();if(!/^\d{4,6}$/.test(v)){$("te").textContent="4–6 ta raqam kiriting";return}PIN=v;S("pin",v);show("tch")}
+function setTp(){var v=$("nt").value.trim();if(v.length<4){$("te").textContent="Kamida 4 belgi";return}TPASS=v;S("tpass",v);$("te").textContent="Saqlandi ✔"}
+</script>
+</body>
+</html>
